@@ -1,0 +1,462 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Abdelhadi — شحن جواهر فري فاير</title>
+  <style>
+    :root {
+      --bg: #0b0f17;
+      --card: #131b29;
+      --card-soft: #1a2436;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --accent: #f97316;
+      --accent-hover: #ea580c;
+      --ok: #22c55e;
+      --err: #ef4444;
+      --border: rgba(255, 255, 255, 0.09);
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      font-family: "Segoe UI", Tahoma, Arial, sans-serif;
+    }
+
+    body {
+      min-height: 100vh;
+      background: radial-gradient(circle at top, #1d293d 0%, var(--bg) 55%);
+      color: var(--text);
+      padding: 24px 14px;
+    }
+
+    .app {
+      max-width: 680px;
+      margin: 0 auto;
+    }
+
+    .top-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      background: var(--card);
+      border: 1px solid var(--border);
+      padding: 14px 18px;
+      border-radius: 16px;
+      margin-bottom: 18px;
+    }
+
+    .brand {
+      font-size: 1.2rem;
+      font-weight: 800;
+      color: var(--text);
+    }
+
+    .brand span {
+      color: var(--accent);
+    }
+
+    .badge {
+      background: rgba(249, 115, 22, 0.15);
+      color: #fdba74;
+      border: 1px solid rgba(249, 115, 22, 0.35);
+      padding: 5px 12px;
+      border-radius: 999px;
+      font-size: 0.82rem;
+      font-weight: 700;
+    }
+
+    .hero {
+      background: linear-gradient(135deg, rgba(249, 115, 22, 0.18), rgba(19, 27, 41, 0.95));
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      padding: 20px;
+      margin-bottom: 18px;
+    }
+
+    .hero h1 {
+      font-size: 1.45rem;
+      margin-bottom: 6px;
+    }
+
+    .hero p {
+      color: var(--muted);
+      font-size: 0.92rem;
+      line-height: 1.6;
+    }
+
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      padding: 18px;
+      margin-bottom: 16px;
+    }
+
+    .card-title {
+      font-size: 1rem;
+      font-weight: 700;
+      margin-bottom: 14px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .step-num {
+      width: 26px;
+      height: 26px;
+      border-radius: 50%;
+      background: var(--accent);
+      color: #fff;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 0.85rem;
+      font-weight: 700;
+    }
+
+    label {
+      display: block;
+      font-size: 0.88rem;
+      color: var(--muted);
+      margin-bottom: 6px;
+    }
+
+    input {
+      width: 100%;
+      padding: 12px 14px;
+      border-radius: 12px;
+      border: 1px solid var(--border);
+      background: var(--card-soft);
+      color: var(--text);
+      font-size: 0.96rem;
+      outline: none;
+    }
+
+    input:focus {
+      border-color: var(--accent);
+    }
+
+    .packs-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 12px;
+      margin-top: 8px;
+    }
+
+    .pack-card {
+      background: var(--card-soft);
+      border: 1.5px solid var(--border);
+      border-radius: 14px;
+      padding: 14px;
+      cursor: pointer;
+      transition: 0.2s;
+      text-align: right;
+    }
+
+    .pack-card.active {
+      border-color: var(--accent);
+      background: rgba(249, 115, 22, 0.14);
+    }
+
+    .gems-txt {
+      font-size: 1rem;
+      font-weight: 800;
+      color: var(--text);
+    }
+
+    .price-txt {
+      margin-top: 4px;
+      font-size: 0.92rem;
+      font-weight: 700;
+      color: #fdba74;
+    }
+
+    .summary-box {
+      margin-top: 14px;
+      background: var(--card-soft);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 12px 14px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 0.92rem;
+    }
+
+    .btn {
+      width: 100%;
+      margin-top: 12px;
+      padding: 12px 16px;
+      border: none;
+      border-radius: 12px;
+      font-size: 0.96rem;
+      font-weight: 700;
+      cursor: pointer;
+      transition: 0.2s;
+    }
+
+    .btn-primary {
+      background: var(--accent);
+      color: #fff;
+    }
+
+    .btn-primary:hover {
+      background: var(--accent-hover);
+    }
+
+    .btn-dark {
+      background: var(--card-soft);
+      color: var(--text);
+      border: 1px solid var(--border);
+    }
+
+    .btn:disabled {
+      opacity: 0.55;
+      cursor: not-allowed;
+    }
+
+    .alert {
+      margin-top: 12px;
+      padding: 11px 13px;
+      border-radius: 11px;
+      font-size: 0.88rem;
+      display: none;
+      line-height: 1.5;
+    }
+
+    .alert.show {
+      display: block;
+    }
+
+    .alert.ok {
+      background: rgba(34, 197, 94, 0.14);
+      color: #86efac;
+      border: 1px solid rgba(34, 197, 94, 0.35);
+    }
+
+    .alert.err {
+      background: rgba(239, 68, 68, 0.14);
+      color: #fca5a5;
+      border: 1px solid rgba(239, 68, 68, 0.35);
+    }
+
+    .otp-box {
+      display: none;
+      margin-top: 14px;
+      padding-top: 14px;
+      border-top: 1px solid var(--border);
+    }
+
+    footer {
+      text-align: center;
+      color: var(--muted);
+      font-size: 0.84rem;
+      margin-top: 8px;
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <div class="top-bar">
+      <div class="brand">متجر <span>Abdelhadi</span></div>
+      <div class="badge">Free Fire Top-Up</div>
+    </div>
+
+    <div class="hero">
+      <h1>شحن جواهر فري فاير — Abdelhadi</h1>
+      <p>أدخل معرف اللاعب (ID)، اختر الباقة المناسبة، ثم أكد طلبك عبر رمز التحقق OTP المرسل برسالة SMS.</p>
+    </div>
+
+    <!-- الخطوة 1: ID والباقة -->
+    <div class="card">
+      <div class="card-title"><span class="step-num">1</span> بيانات اللاعب واختيار الباقة</div>
+
+      <label for="playerId">معرف اللاعب (Player ID)</label>
+      <input id="playerId" type="text" placeholder="مثال: 1234567890" inputmode="numeric" />
+      <button id="checkIdBtn" class="btn btn-dark" type="button">تحقق من معرف اللاعب</button>
+
+      <label style="margin-top: 16px;">اختر باقة الجواهر</label>
+      <div class="packs-grid" id="packsGrid">
+        <div class="pack-card active" data-diamonds="100" data-price="240">
+          <div class="gems-txt">100 جوهرة</div>
+          <div class="price-txt">240 دج</div>
+        </div>
+        <div class="pack-card" data-diamonds="200" data-price="480">
+          <div class="gems-txt">200 جوهرة</div>
+          <div class="price-txt">480 دج</div>
+        </div>
+        <div class="pack-card" data-diamonds="500" data-price="1200">
+          <div class="gems-txt">500 جوهرة</div>
+          <div class="price-txt">1200 دج</div>
+        </div>
+        <div class="pack-card" data-diamonds="1000" data-price="2400">
+          <div class="gems-txt">1000 جوهرة</div>
+          <div class="price-txt">2400 دج</div>
+        </div>
+      </div>
+
+      <div class="summary-box">
+        <span>الباقة المختارة:</span>
+        <strong id="summaryText">100 جوهرة — 240 دج</strong>
+      </div>
+
+      <div id="idAlert" class="alert"></div>
+    </div>
+
+    <!-- الخطوة 2: SMS OTP وتأكيد الشحن -->
+    <div class="card">
+      <div class="card-title"><span class="step-num">2</span> تأكيد الطلب عبر رمز OTP (SMS)</div>
+
+      <label for="phoneInput">رقم الهاتف (بالصيغة الدولية)</label>
+      <input id="phoneInput" type="tel" placeholder="+213550000000" />
+      <button id="sendOtpBtn" class="btn btn-primary" type="button">إرسال رمز التحقق OTP</button>
+
+      <div id="otpBox" class="otp-box">
+        <label for="otpInput">أدخل رمز OTP الذي وصلك في رسالة SMS</label>
+        <input id="otpInput" type="text" placeholder="رمز التحقق" inputmode="numeric" />
+        <button id="verifyOtpBtn" class="btn btn-primary" type="button">تأكيد الرمز وتنفيذ الشحن</button>
+      </div>
+
+      <div id="otpAlert" class="alert"></div>
+    </div>
+
+    <footer>جميع الحقوق محفوظة لمتجر <strong>Abdelhadi</strong></footer>
+  </div>
+
+  <script>
+    const SERVER_URL = "https://shop3abdelhadi.onrender.com";
+
+    const ROUTES = {
+      checkId: "/api/check-id",
+      sendOtp: "/api/send-otp",
+      verifyOtp: "/api/verify-otp"
+    };
+
+    let selectedPack = { diamonds: 100, price: 240 };
+
+    const playerIdEl = document.getElementById("playerId");
+    const checkIdBtn = document.getElementById("checkIdBtn");
+    const summaryTextEl = document.getElementById("summaryText");
+    const idAlertEl = document.getElementById("idAlert");
+
+    const phoneEl = document.getElementById("phoneInput");
+    const sendOtpBtn = document.getElementById("sendOtpBtn");
+    const otpBoxEl = document.getElementById("otpBox");
+    const otpEl = document.getElementById("otpInput");
+    const verifyOtpBtn = document.getElementById("verifyOtpBtn");
+    const otpAlertEl = document.getElementById("otpAlert");
+
+    function showAlert(el, msg, ok = true) {
+      el.textContent = msg;
+      el.className = "alert show " + (ok ? "ok" : "err");
+    }
+
+    document.querySelectorAll(".pack-card").forEach((card) => {
+      card.addEventListener("click", () => {
+        document.querySelectorAll(".pack-card").forEach((c) => c.classList.remove("active"));
+        card.classList.add("active");
+        selectedPack = {
+          diamonds: Number(card.dataset.diamonds),
+          price: Number(card.dataset.price)
+        };
+        summaryTextEl.textContent = `${selectedPack.diamonds} جوهرة — ${selectedPack.price} دج`;
+      });
+    });
+
+    checkIdBtn.addEventListener("click", async () => {
+      const playerId = playerIdEl.value.trim();
+      if (!playerId) return showAlert(idAlertEl, "يرجى إدخال معرف اللاعب أولاً.", false);
+
+      checkIdBtn.disabled = true;
+      showAlert(idAlertEl, "جاري التحقق من معرف اللاعب...", true);
+
+      try {
+        const res = await fetch(`${SERVER_URL}${ROUTES.checkId}`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ playerId })
+        });
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.message || "تعذر التحقق من المعرف.");
+        const name = data.nickname || data.playerName || playerId;
+        showAlert(idAlertEl, `تم التحقق بنجاح: ${name} (${playerId})`, true);
+      } catch (err) {
+        showAlert(idAlertEl, `تنبيه: ${err.message}`, false);
+      } finally {
+        checkIdBtn.disabled = false;
+      }
+    });
+
+    sendOtpBtn.addEventListener("click", async () => {
+      const phone = phoneEl.value.trim();
+      const playerId = playerIdEl.value.trim();
+
+      if (!playerId) return showAlert(otpAlertEl, "يرجى إدخال معرف اللاعب أولاً.", false);
+      if (!phone) return showAlert(otpAlertEl, "يرجى إدخال رقم الهاتف بصيغة دولية مثل +213...", false);
+
+      sendOtpBtn.disabled = true;
+      showAlert(otpAlertEl, "جاري إرسال رمز OTP عبر SMS...", true);
+
+      try {
+        const res = await fetch(`${SERVER_URL}${ROUTES.sendOtp}`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            phone,
+            playerId,
+            diamonds: selectedPack.diamonds,
+            price: selectedPack.price
+          })
+        });
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.message || "فشل إرسال رمز OTP.");
+        otpBoxEl.style.display = "block";
+        showAlert(otpAlertEl, "تم إرسال رمز التحقق بنجاح، تفقد رسائل SMS.", true);
+      } catch (err) {
+        showAlert(otpAlertEl, `خطأ: ${err.message}`, false);
+      } finally {
+        sendOtpBtn.disabled = false;
+      }
+    });
+
+    verifyOtpBtn.addEventListener("click", async () => {
+      const phone = phoneEl.value.trim();
+      const code = otpEl.value.trim();
+      const playerId = playerIdEl.value.trim();
+
+      if (!code) return showAlert(otpAlertEl, "يرجى إدخال رمز OTP.", false);
+
+      verifyOtpBtn.disabled = true;
+      showAlert(otpAlertEl, "جاري التحقق من الرمز وتنفيذ طلب الشحن...", true);
+
+      try {
+        const res = await fetch(`${SERVER_URL}${ROUTES.verifyOtp}`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            phone,
+            code,
+            playerId,
+            diamonds: selectedPack.diamonds,
+            price: selectedPack.price
+          })
+        });
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.message || "رمز OTP غير صحيح أو منتهي الصلاحية.");
+        showAlert(
+          otpAlertEl,
+          data.message || `تم تأكيد الرمز بنجاح! طلب شحن ${selectedPack.diamonds} جوهرة (${selectedPack.price} دج) قيد التنفيذ للمعرف ${playerId}.`,
+          true
+        );
+      } catch (err) {
+        showAlert(otpAlertEl, `خطأ: ${err.message}`, false);
+      } finally {
+        verifyOtpBtn.disabled = false;
+      }
+    });
+  </script>
+</body>
+</html>
