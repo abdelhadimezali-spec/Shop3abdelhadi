@@ -1,141 +1,192 @@
 const express = require("express");
-const cors = require("cors");
-const twilio = require("twilio");
+const path = require("path");
+const fs = require("fs");
 
 const app = express();
-app.use(cors());
+const PORT = process.env.PORT || 3000;
+
 app.use(express.json());
+app.use(express.urlencoded({ extended: true }));
 
-// قراءة مفاتيح Twilio من متغيرات البيئة في Render
-const accountSid = process.env.TWILIO_ACCOUNT_SID;
-const authToken = process.env.TWILIO_AUTH_TOKEN;
-const twilioPhone = process.env.TWILIO_PHONE_NUMBER;
-
-const client = accountSid && authToken ? twilio(accountSid, authToken) : null;
-
-// تخزين رموز التحقق مؤقتاً في الذاكرة
-const otpStore = new Map();
-
-// تحويل أرقام الهواتف الجزائرية للصيغة الدولية (+213)
-function formatAlgerianPhone(rawPhone) {
-  let clean = String(rawPhone || "").replace(/\s+/g, "").replace(/[^+\d]/g, "");
-  if (clean.startsWith("0") && clean.length === 10) {
-    return "+213" + clean.slice(1);
+app.use((req, res, next) => {
+  res.header("Access-Control-Allow-Origin", "*");
+  res.header("Access-Control-Allow-Methods", "GET, POST, OPTIONS");
+  res.header("Access-Control-Allow-Headers", "Content-Type, Authorization");
+  if (req.method === "OPTIONS") {
+    return res.sendStatus(200);
   }
-  if (clean.startsWith("213") && !clean.startsWith("+")) {
-    return "+" + clean;
-  }
-  return clean;
-}
-
-// فحص حالة السيرفر
-app.get("/", (req, res) => {
-  res.json({ status: "online", message: "Shop3abdelhadi API is running" });
+  next();
 });
 
-// 1. التحقق من صيغة Player ID
-app.post("/api/verify-id", (req, res) => {
-  const playerId = String(req.body.playerId || req.body.uid || "").trim();
+app.use(express.static(__dirname));
 
-  if (!/^\d{8,12}$/.test(playerId)) {
+const PACKS = {
+  100: 240,
+  200: 480,
+  500: 1200,
+  1000: 2400
+};
+
+const otpStore = new Map();
+
+async function sendSmsViaTwilio(to, body) {
+  const { TWILIO_ACCOUNT_SID, TWILIO_AUTH_TOKEN, TWILIO_PHONE_NUMBER } = process.env;
+
+  if (!TWILIO_ACCOUNT_SID || !TWILIO_AUTH_TOKEN || !TWILIO_PHONE_NUMBER) {
+    return { sent: false, reason: "twilio_env_missing" };
+  }
+
+  const twilio = require("twilio");
+  const client = twilio(TWILIO_ACCOUNT_SID, TWILIO_AUTH_TOKEN);
+
+  await client.messages.create({
+    from: TWILIO_PHONE_NUMBER,
+    to,
+    body
+  });
+
+  return { sent: true };
+}
+
+// التحقق من معرف اللاعب (يطابق checkIdBtn في index.html)
+app.post("/api/check-id", (req, res) => {
+  const playerId = req.body && req.body.playerId ? String(req.body.playerId).trim() : "";
+
+  if (!playerId) {
     return res.status(400).json({
-      success: false,
-      message: "معرف اللاعب (Player ID) غير صحيح. يجب أن يتكون من 8 إلى 12 رقماً."
+      message: "يرجى إدخال معرف اللاعب أولاً."
     });
   }
 
+  if (!/^\d{5,15}$/.test(playerId)) {
+    return res.status(400).json({
+      message: "معرف اللاعب غير صالح، يجب أن يتكون من أرقام."
+    });
+  }
+
+  const nickname = `Player_${playerId}`;
   return res.json({
-    success: true,
+    ok: true,
     playerId,
-    message: `تم التحقق من صيغة المعرف (${playerId}) بنجاح.`
+    nickname,
+    playerName: nickname
   });
 });
 
-// 2. إرسال رمز التحقق عبر Twilio SMS
-app.post("/api/send-sms-code", async (req, res) => {
+// إرسال رمز التحقق OTP (يطابق sendOtpBtn في index.html)
+app.post("/api/send-otp", async (req, res) => {
   try {
-    if (!client || !twilioPhone) {
-      return res.status(500).json({
-        success: false,
-        message: "إعدادات Twilio غير مكتملة في السيرفر (أضف المتغيرات في Render)."
-      });
+    const phone = req.body && req.body.phone ? String(req.body.phone).trim() : "";
+    const playerId = req.body && req.body.playerId ? String(req.body.playerId).trim() : "";
+    const requestedDiamonds = Number(req.body && req.body.diamonds) || 100;
+    const diamonds = PACKS[requestedDiamonds] ? requestedDiamonds : 100;
+    const price = PACKS[diamonds];
+    const nickname =
+      req.body && req.body.nickname
+        ? String(req.body.nickname).trim()
+        : `Player_${playerId}`;
+
+    if (!playerId) {
+      return res.status(400).json({ message: "يرجى إدخال معرف اللاعب أولاً." });
+    }
+    if (!phone) {
+      return res.status(400).json({ message: "يرجى إدخال رقم الهاتف بصيغة دولية مثل +213..." });
     }
 
-    const formattedPhone = formatAlgerianPhone(req.body.phone);
-    if (!/^\+\d{10,15}$/.test(formattedPhone)) {
-      return res.status(400).json({
-        success: false,
-        message: "رقم الهاتف غير صالح. مثال صحيح: 0550123456"
-      });
-    }
-
-    const code = Math.floor(100000 + Math.random() * 900000).toString();
-    const expiresAt = Date.now() + 5 * 60 * 1000;
-
-    await client.messages.create({
-      body: `رمز التحقق الخاص بمتجر Shop3abdelhadi هو: ${code}`,
-      from: twilioPhone,
-      to: formattedPhone
-    });
-
-    otpStore.set(formattedPhone, {
+    const code = String(Math.floor(100000 + Math.random() * 900000));
+    otpStore.set(phone, {
       code,
-      expiresAt,
-      playerId: req.body.playerId || "",
-      pack: req.body.pack || ""
+      playerId,
+      nickname,
+      diamonds,
+      price,
+      expiresAt: Date.now() + 5 * 60 * 1000
     });
+
+    const smsResult = await sendSmsViaTwilio(
+      phone,
+      `Abdelhadi Shop: رمز التحقق OTP الخاص بك هو ${code} لشحن ${diamonds} جوهرة (${price} دج) للمعرف ${playerId}.`
+    );
+
+    if (smsResult.sent) {
+      return res.json({
+        ok: true,
+        message: "تم إرسال رمز التحقق بنجاح، تفقد رسائل SMS."
+      });
+    }
 
     return res.json({
-      success: true,
-      message: `تم إرسال رمز التحقق عبر SMS إلى الرقم ${formattedPhone}`
+      ok: true,
+      message: `تم إنشاء رمز التحقق بنجاح (وضع التجربة - أضف متغيرات Twilio لإرسال SMS حقيقي): ${code}`
     });
-  } catch (error) {
-    console.error("Twilio Error:", error.message);
+  } catch (err) {
     return res.status(500).json({
-      success: false,
-      message: `فشل إرسال الرسالة عبر Twilio: ${error.message}`
+      message: err.message || "فشل إرسال رمز OTP."
     });
   }
 });
 
-// 3. التحقق من الرمز وإتمام الطلب
-app.post("/api/verify-and-pay", (req, res) => {
-  const formattedPhone = formatAlgerianPhone(req.body.phone);
-  const inputCode = String(req.body.code || req.body.otp || "").trim();
+// التحقق من رمز OTP وتنفيذ الشحن (يطابق verifyOtpBtn و receiptBox في index.html)
+app.post("/api/verify-otp", (req, res) => {
+  const phone = req.body && req.body.phone ? String(req.body.phone).trim() : "";
+  const code = req.body && req.body.code ? String(req.body.code).trim() : "";
+  const playerId = req.body && req.body.playerId ? String(req.body.playerId).trim() : "";
+  const requestedDiamonds = Number(req.body && req.body.diamonds);
 
-  const record = otpStore.get(formattedPhone);
+  if (!code) {
+    return res.status(400).json({ message: "يرجى إدخال رمز OTP." });
+  }
 
-  if (!record) {
-    return res.status(400).json({
-      success: false,
-      message: "لا يوجد رمز تحقق نشط لهذا الرقم. أعد إرسال الرمز."
-    });
+  const record = otpStore.get(phone);
+  if (!record || record.code !== code) {
+    return res.status(400).json({ message: "رمز OTP غير صحيح أو منتهي الصلاحية." });
   }
 
   if (Date.now() > record.expiresAt) {
-    otpStore.delete(formattedPhone);
-    return res.status(400).json({
-      success: false,
-      message: "انتهت صلاحية الرمز. يرجى طلب رمز جديد."
-    });
+    otpStore.delete(phone);
+    return res.status(400).json({ message: "رمز OTP غير صحيح أو منتهي الصلاحية." });
   }
 
-  if (record.code !== inputCode) {
-    return res.status(400).json({
-      success: false,
-      message: "رمز التحقق غير صحيح."
-    });
-  }
+  otpStore.delete(phone);
 
-  otpStore.delete(formattedPhone);
+  const finalDiamonds = PACKS[requestedDiamonds] ? requestedDiamonds : record.diamonds || 100;
+  const finalPrice = PACKS[finalDiamonds];
+  const targetPlayerId = playerId || record.playerId;
+  const targetNickname =
+    req.body && req.body.nickname
+      ? String(req.body.nickname).trim()
+      : record.nickname || `Player_${targetPlayerId}`;
 
   return res.json({
-    success: true,
-    message: `تم تأكيد الرمز بنجاح! الطلب مسجل للآيدي (${req.body.playerId || record.playerId}) لباقة (${req.body.pack || record.pack} جوهرة).`
+    ok: true,
+    message: `تم تأكيد الرمز بنجاح! طلب شحن ${finalDiamonds} جوهرة (${finalPrice} دج) قيد التنفيذ للمعرف ${targetPlayerId}.`,
+    order: {
+      playerId: targetPlayerId,
+      nickname: targetNickname,
+      diamonds: finalDiamonds,
+      price: finalPrice,
+      phone
+    }
   });
 });
 
-const PORT = process.env.PORT || 3000;
-app.listen(PORT, () => {
-  console.log(`Server running on port ${PORT}`);
+// عرض index.html عند فتح الرابط الرئيسي
+app.get("/", (req, res) => {
+  const indexPath = path.join(__dirname, "index.html");
+  if (fs.existsSync(indexPath)) {
+    return res.sendFile(indexPath);
+  }
+  return res.status(404).send("index.html not found");
+});
+
+app.get("*", (req, res) => {
+  const indexPath = path.join(__dirname, "index.html");
+  if (fs.existsSync(indexPath)) {
+    return res.sendFile(indexPath);
+  }
+  return res.status(404).send("Not Found");
+});
+
+app.listen(PORT, "0.0.0.0", () => {
+  console.log(`Abdelhadi Shop server running on port ${PORT}`);
 });
