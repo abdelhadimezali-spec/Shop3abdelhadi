@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Abdelhadi — شحن جواهر فري فاير</title>
+  <title>Abdelhadi Shop — شحن جواهر فري فاير</title>
   <style>
     :root {
       --bg: #0b0f17;
@@ -33,7 +33,7 @@
     }
 
     .app {
-      max-width: 680px;
+      max-width: 700px;
       margin: 0 auto;
     }
 
@@ -41,6 +41,8 @@
       display: flex;
       align-items: center;
       justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 10px;
       background: var(--card);
       border: 1px solid var(--border);
       padding: 14px 18px;
@@ -85,6 +87,27 @@
       color: var(--muted);
       font-size: 0.92rem;
       line-height: 1.6;
+    }
+
+    .links-strip {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-top: 12px;
+    }
+
+    .links-strip a {
+      color: #fdba74;
+      background: rgba(11, 15, 23, 0.55);
+      border: 1px solid var(--border);
+      padding: 6px 12px;
+      border-radius: 10px;
+      font-size: 0.82rem;
+      text-decoration: none;
+    }
+
+    .links-strip a:hover {
+      border-color: var(--accent);
     }
 
     .card {
@@ -250,11 +273,28 @@
       border-top: 1px solid var(--border);
     }
 
+    .receipt-box {
+      display: none;
+      margin-top: 14px;
+      padding: 14px;
+      border-radius: 12px;
+      background: rgba(34, 197, 94, 0.08);
+      border: 1px solid rgba(34, 197, 94, 0.3);
+      font-size: 0.88rem;
+      line-height: 1.7;
+    }
+
     footer {
       text-align: center;
       color: var(--muted);
       font-size: 0.84rem;
-      margin-top: 8px;
+      margin-top: 10px;
+      line-height: 1.7;
+    }
+
+    footer a {
+      color: #fdba74;
+      text-decoration: none;
     }
   </style>
 </head>
@@ -262,12 +302,16 @@
   <div class="app">
     <div class="top-bar">
       <div class="brand">متجر <span>Abdelhadi</span></div>
-      <div class="badge">Free Fire Top-Up</div>
+      <div class="badge">Shop3abdelhadi • Free Fire</div>
     </div>
 
     <div class="hero">
       <h1>شحن جواهر فري فاير — Abdelhadi</h1>
       <p>أدخل معرف اللاعب (ID)، اختر الباقة المناسبة، ثم أكد طلبك عبر رمز التحقق OTP المرسل برسالة SMS.</p>
+      <div class="links-strip">
+        <a href="https://shop3abdelhadi.onrender.com" target="_blank" rel="noopener">رابط الموقع المباشر</a>
+        <a href="https://github.com/abdelhadimezali-spec/Shop3abdelhadi" target="_blank" rel="noopener">مستودع GitHub</a>
+      </div>
     </div>
 
     <!-- الخطوة 1: ID والباقة -->
@@ -321,9 +365,13 @@
       </div>
 
       <div id="otpAlert" class="alert"></div>
+      <div id="receiptBox" class="receipt-box"></div>
     </div>
 
-    <footer>جميع الحقوق محفوظة لمتجر <strong>Abdelhadi</strong></footer>
+    <footer>
+      جميع الحقوق محفوظة لمتجر <strong>Abdelhadi</strong> •
+      <a href="https://shop3abdelhadi.onrender.com" target="_blank" rel="noopener">shop3abdelhadi.onrender.com</a>
+    </footer>
   </div>
 
   <script>
@@ -336,6 +384,7 @@
     };
 
     let selectedPack = { diamonds: 100, price: 240 };
+    let verifiedPlayer = null;
 
     const playerIdEl = document.getElementById("playerId");
     const checkIdBtn = document.getElementById("checkIdBtn");
@@ -348,11 +397,35 @@
     const otpEl = document.getElementById("otpInput");
     const verifyOtpBtn = document.getElementById("verifyOtpBtn");
     const otpAlertEl = document.getElementById("otpAlert");
+    const receiptBoxEl = document.getElementById("receiptBox");
 
     function showAlert(el, msg, ok = true) {
       el.textContent = msg;
       el.className = "alert show " + (ok ? "ok" : "err");
     }
+
+    async function postJson(route, payload) {
+      const res = await fetch(`${SERVER_URL}${route}`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(payload)
+      });
+      const text = await res.text();
+      let data = {};
+      try {
+        data = text ? JSON.parse(text) : {};
+      } catch {
+        data = { message: text };
+      }
+      if (!res.ok) {
+        throw new Error(data.message || `خطأ من السيرفر (${res.status})`);
+      }
+      return data;
+    }
+
+    playerIdEl.addEventListener("input", () => {
+      verifiedPlayer = null;
+    });
 
     document.querySelectorAll(".pack-card").forEach((card) => {
       card.addEventListener("click", () => {
@@ -374,16 +447,12 @@
       showAlert(idAlertEl, "جاري التحقق من معرف اللاعب...", true);
 
       try {
-        const res = await fetch(`${SERVER_URL}${ROUTES.checkId}`, {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ playerId })
-        });
-        const data = await res.json();
-        if (!res.ok) throw new Error(data.message || "تعذر التحقق من المعرف.");
-        const name = data.nickname || data.playerName || playerId;
+        const data = await postJson(ROUTES.checkId, { playerId });
+        const name = data.nickname || data.playerName || `Player_${playerId}`;
+        verifiedPlayer = { playerId, nickname: name };
         showAlert(idAlertEl, `تم التحقق بنجاح: ${name} (${playerId})`, true);
       } catch (err) {
+        verifiedPlayer = null;
         showAlert(idAlertEl, `تنبيه: ${err.message}`, false);
       } finally {
         checkIdBtn.disabled = false;
@@ -398,23 +467,19 @@
       if (!phone) return showAlert(otpAlertEl, "يرجى إدخال رقم الهاتف بصيغة دولية مثل +213...", false);
 
       sendOtpBtn.disabled = true;
+      receiptBoxEl.style.display = "none";
       showAlert(otpAlertEl, "جاري إرسال رمز OTP عبر SMS...", true);
 
       try {
-        const res = await fetch(`${SERVER_URL}${ROUTES.sendOtp}`, {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({
-            phone,
-            playerId,
-            diamonds: selectedPack.diamonds,
-            price: selectedPack.price
-          })
+        const data = await postJson(ROUTES.sendOtp, {
+          phone,
+          playerId,
+          nickname: verifiedPlayer?.playerId === playerId ? verifiedPlayer.nickname : undefined,
+          diamonds: selectedPack.diamonds,
+          price: selectedPack.price
         });
-        const data = await res.json();
-        if (!res.ok) throw new Error(data.message || "فشل إرسال رمز OTP.");
         otpBoxEl.style.display = "block";
-        showAlert(otpAlertEl, "تم إرسال رمز التحقق بنجاح، تفقد رسائل SMS.", true);
+        showAlert(otpAlertEl, data.message || "تم إرسال رمز التحقق بنجاح، تفقد رسائل SMS.", true);
       } catch (err) {
         showAlert(otpAlertEl, `خطأ: ${err.message}`, false);
       } finally {
@@ -433,24 +498,31 @@
       showAlert(otpAlertEl, "جاري التحقق من الرمز وتنفيذ طلب الشحن...", true);
 
       try {
-        const res = await fetch(`${SERVER_URL}${ROUTES.verifyOtp}`, {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({
-            phone,
-            code,
-            playerId,
-            diamonds: selectedPack.diamonds,
-            price: selectedPack.price
-          })
+        const data = await postJson(ROUTES.verifyOtp, {
+          phone,
+          code,
+          playerId,
+          nickname: verifiedPlayer?.playerId === playerId ? verifiedPlayer.nickname : undefined,
+          diamonds: selectedPack.diamonds,
+          price: selectedPack.price
         });
-        const data = await res.json();
-        if (!res.ok) throw new Error(data.message || "رمز OTP غير صحيح أو منتهي الصلاحية.");
+        const playerLabel = verifiedPlayer?.playerId === playerId
+          ? `${verifiedPlayer.nickname} (${playerId})`
+          : playerId;
+
         showAlert(
           otpAlertEl,
           data.message || `تم تأكيد الرمز بنجاح! طلب شحن ${selectedPack.diamonds} جوهرة (${selectedPack.price} دج) قيد التنفيذ للمعرف ${playerId}.`,
           true
         );
+        receiptBoxEl.style.display = "block";
+        receiptBoxEl.innerHTML = `
+          <strong>ملخص الطلب المؤكد:</strong><br/>
+          اللاعب: <strong>${playerLabel}</strong><br/>
+          الباقة: <strong>${selectedPack.diamonds} جوهرة (${selectedPack.price} دج)</strong><br/>
+          رقم الهاتف: <strong>${phone}</strong><br/>
+          الموقع: <strong>${SERVER_URL}</strong>
+        `;
       } catch (err) {
         showAlert(otpAlertEl, `خطأ: ${err.message}`, false);
       } finally {
